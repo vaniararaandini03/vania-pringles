@@ -35,7 +35,6 @@
                 android:layout_height="wrap_content">
 
                 <TextView
-                    android:id="@+id/tvHeaderTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="What would you\nlike to drink today?"
@@ -53,7 +52,6 @@
                     app:tint="#5C3A21" />
 
                 <ImageView
-                    android:id="@+id/btnNotification"
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:layout_centerVertical="true"
@@ -65,7 +63,6 @@
 
             <!-- Search Bar -->
             <EditText
-                android:id="@+id/etSearch"
                 android:layout_width="match_parent"
                 android:layout_height="45dp"
                 android:layout_marginTop="16dp"
@@ -236,7 +233,6 @@
                         app:layout_constraintTop_toBottomOf="@+id/tvTitle1" />
 
                     <TextView
-                        android:id="@+id/tvPrice1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -313,7 +309,6 @@
                         app:layout_constraintTop_toBottomOf="@+id/tvTitle2" />
 
                     <TextView
-                        android:id="@+id/tvPrice2"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -390,7 +385,6 @@
                         app:layout_constraintTop_toBottomOf="@+id/tvTitle3" />
 
                     <TextView
-                        android:id="@+id/tvPrice3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -467,7 +461,6 @@
                         app:layout_constraintTop_toBottomOf="@+id/tvTitle4" />
 
                     <TextView
-                        android:id="@+id/tvPrice4"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -544,7 +537,6 @@
                         app:layout_constraintTop_toBottomOf="@+id/tvTitle5" />
 
                     <TextView
-                        android:id="@+id/tvPrice5"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -621,7 +613,6 @@
                         app:layout_constraintTop_toBottomOf="@+id/tvTitle6" />
 
                     <TextView
-                        android:id="@+id/tvPrice6"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"

@@ -90,13 +90,11 @@
             android:layout_marginBottom="16dp">
 
             <RadioButton
-                android:id="@+id/rbMale"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Laki-laki" />
 
             <RadioButton
-                android:id="@+id/rbFemale"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Perempuan"

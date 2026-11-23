@@ -34,7 +34,6 @@
                     android:textSize="13sp" />
 
                 <TextView
-                    android:id="@+id/tvGreeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Coffee Lovers ☕"
@@ -142,7 +141,6 @@
 
         <!-- GridLayout 2x2 Kartu Foto Full-Bleed -->
         <GridLayout
-            android:id="@+id/gridHomeMenu"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"

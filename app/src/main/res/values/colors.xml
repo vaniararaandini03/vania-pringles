@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="coffee_dark">#3D2314</color>
-    <color name="coffee_primary">#4A2E1B</color>
-    <color name="coffee_light">#8C6046</color>
-    <color name="coffee_bg">#FCEFD8</color>
     <color name="white">#FFFFFF</color>
     <color name="hitam">#000000</color>
-    <color name="grey">#aaa</color>
     <color name="darkGrey">#ff424242</color>
     <color name="lavender">#8692f7</color>
     <color name="choco_dark">#4E2A1E</color>
@@ -14,5 +10,4 @@
     <color name="coffee_latte">#C89F7B</color>
     <color name="cream_bg">#FDF5E6</color>
     <color name="cream_card">#FFFDF9</color>
-    <color name="abu_gelap">#808080</color>
 </resources>

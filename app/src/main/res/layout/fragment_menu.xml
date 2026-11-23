@@ -26,7 +26,6 @@
 
         <!-- Search Bar -->
         <EditText
-            android:id="@+id/etSearch"
             style="@style/TextColor"
             android:layout_width="match_parent"
             android:layout_height="48dp"
@@ -57,7 +56,6 @@
                 android:padding="16dp">
 
                 <TextView
-                    android:id="@+id/tvCalendarTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"

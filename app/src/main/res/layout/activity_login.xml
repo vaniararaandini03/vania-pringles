@@ -8,7 +8,6 @@
     tools:context=".LoginActivity">
 
     <ImageView
-        android:id="@+id/imgLogo"
         android:layout_width="142dp"
         android:layout_height="152dp"
         android:src="@drawable/logo_cafe_jambang"
@@ -20,7 +19,6 @@
         app:layout_constraintVertical_bias="0.115" />
 
     <TextView
-        android:id="@+id/textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Silakan Login"

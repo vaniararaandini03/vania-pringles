@@ -14,7 +14,6 @@
 
         <!-- Top Bar Header -->
         <RelativeLayout
-            android:id="@+id/topBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingHorizontal="20dp"
@@ -22,7 +21,6 @@
             android:paddingBottom="12dp">
 
             <TextView
-                android:id="@+id/tvTitleHeader"
                 style="@style/TextColor"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -58,7 +56,6 @@
 
         <!-- Profile Header Card -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardHeaderProfile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="20dp"
@@ -76,7 +73,6 @@
                 android:padding="20dp">
 
                 <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/imgDevAvatar"
                     android:layout_width="85dp"
                     android:layout_height="85dp"
                     android:scaleType="centerCrop"
@@ -84,7 +80,6 @@
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
 
                 <TextView
-                    android:id="@+id/tvName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -94,7 +89,6 @@
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvRole"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
@@ -106,7 +100,6 @@
 
         <!-- Social Media Card -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardSocial"
             style="@style/CardBackground"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -142,7 +135,6 @@
 
         <!-- Hobi Card -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardHobi"
             style="@style/CardBackground"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -176,7 +168,6 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardKekuatan"
             style="@style/CardBackground"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
