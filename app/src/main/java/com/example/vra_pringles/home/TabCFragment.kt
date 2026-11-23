@@ -1,29 +1,27 @@
 package com.example.vra_pringles.home
 
+import android.app.AlertDialog
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.vra_pringles.data.api.SupabaseApiClient
+import com.example.vra_pringles.data.model.BahanBakuModel
 import com.example.vra_pringles.databinding.FragmentTabCBinding
+import kotlinx.coroutines.launch
 
 class TabCFragment : Fragment() {
 
     private var _binding: FragmentTabCBinding? = null
     private val binding get() = _binding!!
-
-    private val productList = listOf(
-        ProductModel("Iced Americano", "Rp 20.000", "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=500"),
-        ProductModel("Iced Coffee Choco Hazelnut", "Rp 24.000", "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=500"),
-        ProductModel("Hot Cappuccino", "Rp 22.000", "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=500"),
-        ProductModel("Signature Dark Chocolate", "Rp 25.000", "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=500"),
-        ProductModel("Caramel Macchiato", "Rp 27.000", "https://images.unsplash.com/photo-1485808191679-5f86510681a2?w=500"),
-        ProductModel("Choco Mint Frappe", "Rp 28.000", "https://images.unsplash.com/photo-1579888944880-d98341245702?w=500"),
-        ProductModel("Matcha Choco Fusion", "Rp 26.000", "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?w=500"),
-        ProductModel("Mocha Latte Classic", "Rp 24.000", "https://images.unsplash.com/photo-1578314675249-a6910f80cc4e?w=500")
-    )
+    private lateinit var bahanAdapter: BahanBakuAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -37,18 +35,151 @@ class TabCFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val adapter = ProductAdapter(productList) { selectedItem ->
-            Toast.makeText(
-                requireContext(),
-                "Anda memilih ${selectedItem.name} (${selectedItem.price})",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        // Setup RecyclerView
+        bahanAdapter = BahanBakuAdapter(
+            listBahan = emptyList(),
+            onEditClick = { bahan -> showBahanFormDialog(bahan) },
+            onDeleteClick = { bahan -> confirmDeleteBahan(bahan) }
+        )
 
         binding.rvProducts.apply {
-            layoutManager = GridLayoutManager(requireContext(), 2)
-            this.adapter = adapter
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = bahanAdapter
         }
+
+        // Tombol Tambah Bahan Baku (CREATE)
+        binding.btnAddBahan.setOnClickListener {
+            showBahanFormDialog(null)
+        }
+
+        // Ambil Data Bahan Baku dari Supabase saat halaman dibuka (READ)
+        loadBahanBaku()
+    }
+
+    // ================= READ =================
+    private fun loadBahanBaku() {
+        lifecycleScope.launch {
+            try {
+                val data = SupabaseApiClient.apiService.getBahanBaku()
+                bahanAdapter.updateData(data)
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Gagal memuat bahan baku: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // ================= CREATE & UPDATE DIALOG =================
+    private fun showBahanFormDialog(existingBahan: BahanBakuModel?) {
+        val isEdit = existingBahan != null
+        val layout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(50, 30, 50, 10)
+        }
+
+        val etNamaBahan = EditText(requireContext()).apply {
+            hint = "Nama Bahan (misal: Biji Kopi Arabika)"
+            setText(existingBahan?.nama_bahan ?: "")
+        }
+        val etJumlah = EditText(requireContext()).apply {
+            hint = "Jumlah Stok (angka, misal: 500)"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(existingBahan?.jumlah?.toString() ?: "")
+        }
+        val etSatuan = EditText(requireContext()).apply {
+            hint = "Satuan (gram / ml / pcs)"
+            setText(existingBahan?.satuan ?: "")
+        }
+
+        layout.addView(etNamaBahan)
+        layout.addView(etJumlah)
+        layout.addView(etSatuan)
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(if (isEdit) "Edit Bahan Baku" else "Tambah Bahan Baku")
+            .setView(layout)
+            .setPositiveButton(if (isEdit) "Update" else "Simpan") { _, _ ->
+                val namaBahan = etNamaBahan.text.toString().trim()
+                val jumlah = etJumlah.text.toString().toIntOrNull() ?: 0
+                val satuan = etSatuan.text.toString().trim()
+
+                if (namaBahan.isEmpty() || satuan.isEmpty()) {
+                    Toast.makeText(requireContext(), "Nama bahan dan satuan wajib diisi!", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                val bahanData = BahanBakuModel(
+                    nama_bahan = namaBahan,
+                    jumlah = jumlah,
+                    satuan = satuan
+                )
+
+                if (isEdit && existingBahan?.id != null) {
+                    updateBahan(existingBahan.id, bahanData)
+                } else {
+                    createBahan(bahanData)
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    // ================= CREATE =================
+    private fun createBahan(bahan: BahanBakuModel) {
+        lifecycleScope.launch {
+            try {
+                val res = SupabaseApiClient.apiService.createBahanBaku(bahan)
+                if (res.isSuccessful) {
+                    Toast.makeText(requireContext(), "Bahan baku berhasil ditambahkan!", Toast.LENGTH_SHORT).show()
+                    loadBahanBaku()
+                } else {
+                    Toast.makeText(requireContext(), "Gagal tambah (${res.code()})", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // ================= UPDATE =================
+    private fun updateBahan(id: Long, bahan: BahanBakuModel) {
+        lifecycleScope.launch {
+            try {
+                val res = SupabaseApiClient.apiService.updateBahanBaku("eq.$id", bahan)
+                if (res.isSuccessful) {
+                    Toast.makeText(requireContext(), "Bahan baku diperbarui!", Toast.LENGTH_SHORT).show()
+                    loadBahanBaku()
+                } else {
+                    Toast.makeText(requireContext(), "Gagal update (${res.code()})", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // ================= DELETE =================
+    private fun confirmDeleteBahan(bahan: BahanBakuModel) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Hapus Bahan Baku")
+            .setMessage("Yakin ingin menghapus ${bahan.nama_bahan}?")
+            .setPositiveButton("Hapus") { _, _ ->
+                val id = bahan.id ?: return@setPositiveButton
+                lifecycleScope.launch {
+                    try {
+                        val res = SupabaseApiClient.apiService.deleteBahanBaku("eq.$id")
+                        if (res.isSuccessful) {
+                            Toast.makeText(requireContext(), "Bahan baku dihapus!", Toast.LENGTH_SHORT).show()
+                            loadBahanBaku()
+                        } else {
+                            Toast.makeText(requireContext(), "Gagal hapus (${res.code()})", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     override fun onDestroyView() {

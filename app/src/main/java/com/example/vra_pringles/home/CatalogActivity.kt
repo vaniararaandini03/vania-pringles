@@ -17,14 +17,14 @@ class CatalogActivity : AppCompatActivity() {
         // Setup Toolbar & Tombol Back
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
-            title = "Katalog Menu Co/Choc"
+            title = "Stok & Bahan Baku Kafe Jambang"
             setDisplayHomeAsUpEnabled(true)
         }
         binding.toolbar.setNavigationOnClickListener {
             onBackPressedDispatcher.onBackPressed()
         }
 
-        // Tampilkan TabCFragment (yang berisi RecyclerView)
+        // Tampilkan TabCFragment (CRUD Tabel bahan_baku)
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
                 .replace(R.id.fragment_container_catalog, TabCFragment())

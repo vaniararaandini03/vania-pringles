@@ -10,7 +10,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.vra_pringles.data.api.SupabaseApiClient
+import com.example.vra_pringles.data.model.UserModel
 import com.example.vra_pringles.databinding.ActivityRegisterBinding
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 class RegisterActivity : AppCompatActivity() {
@@ -51,7 +55,7 @@ class RegisterActivity : AppCompatActivity() {
             datePickerDialog.show()
         }
 
-        // Tombol Selanjutnya
+        // Tombol Selanjutnya (Simpan ke SharedPreferences & Insert ke Supabase)
         binding.btnNext.setOnClickListener {
             val name = binding.etName.text.toString().trim()
             val email = binding.etEmail.text.toString().trim()
@@ -64,6 +68,18 @@ class RegisterActivity : AppCompatActivity() {
                 findViewById<RadioButton>(selectedRadioId).text.toString()
             } else ""
 
+            // Validasi input dasar sebelum kirim ke Supabase
+            if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
+                Toast.makeText(this, "Nama, Email, dan Password wajib diisi!", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            if (password != confirmPassword) {
+                Toast.makeText(this, "Password dan Konfirmasi Password tidak sama!", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // Simpan ke SharedPreferences seperti alur sebelumnya
             val sharedPref = getSharedPreferences("user_pref", Context.MODE_PRIVATE)
             val editor = sharedPref.edit()
             editor.putString("NAME", name)
@@ -75,11 +91,33 @@ class RegisterActivity : AppCompatActivity() {
             editor.putString("CONFIRM_PASSWORD", confirmPassword)
             editor.apply()
 
-            Toast.makeText(this, "Data berhasil disimpan sementara", Toast.LENGTH_SHORT).show()
+            // Kirim data Register ke tabel users di Supabase
+            binding.btnNext.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    val userBaru = UserModel(
+                        nama = name,
+                        email = email,
+                        password = password,
+                        role = "customer"
+                    )
 
-            // Cukup buka VerificationActivity (JANGAN panggil finish())
-            val intent = Intent(this@RegisterActivity, VerificationActivity::class.java)
-            startActivity(intent)
+                    val response = SupabaseApiClient.apiService.registerUser(userBaru)
+                    binding.btnNext.isEnabled = true
+
+                    if (response.isSuccessful) {
+                        Toast.makeText(this@RegisterActivity, "Register berhasil tersimpan ke Supabase!", Toast.LENGTH_SHORT).show()
+                        val intent = Intent(this@RegisterActivity, VerificationActivity::class.java)
+                        startActivity(intent)
+                    } else {
+                        val errorMsg = response.errorBody()?.string() ?: "Kode ${response.code()}"
+                        Toast.makeText(this@RegisterActivity, "Gagal register: $errorMsg", Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    binding.btnNext.isEnabled = true
+                    Toast.makeText(this@RegisterActivity, "Error koneksi: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 }

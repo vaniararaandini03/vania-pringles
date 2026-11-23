@@ -15,6 +15,7 @@ import com.example.vra_pringles.LoginActivity
 import com.example.vra_pringles.R
 import com.example.vra_pringles.databinding.FragmentHomeBinding
 import com.example.vra_pringles.tutorial.TutorialActivity
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class HomeFragment : Fragment() {
 
@@ -74,13 +75,19 @@ class HomeFragment : Fragment() {
             .load("https://images.unsplash.com/photo-1515823064-d6e0c04616a7?w=500")
             .into(binding.imgGrid4)
 
-        // Tombol & "See all" menuju Katalog RecyclerView
-        binding.btnPertemuan10.setOnClickListener {
-            startActivity(Intent(requireContext(), CatalogActivity::class.java))
+        // Tombol & "See all" langsung pindah ke Tab Menu (MenuFragment)
+        val openMenuTabListener = View.OnClickListener {
+            val rootView = requireActivity().window.decorView
+            val bottomNav = findBottomNavigationView(rootView)
+            if (bottomNav != null && bottomNav.menu.size() > 1) {
+                // Memilih tab ke-2 (index 1 = Menu)
+                bottomNav.selectedItemId = bottomNav.menu.getItem(1).itemId
+            } else {
+                startActivity(Intent(requireContext(), CatalogActivity::class.java))
+            }
         }
-        binding.tvSeeAll.setOnClickListener {
-            startActivity(Intent(requireContext(), CatalogActivity::class.java))
-        }
+        binding.btnPertemuan10.setOnClickListener(openMenuTabListener)
+        binding.tvSeeAll.setOnClickListener(openMenuTabListener)
 
         // Aksi klik pada item Grid Home
         binding.cardMenu1.setOnClickListener {
@@ -95,6 +102,17 @@ class HomeFragment : Fragment() {
         binding.cardMenu4.setOnClickListener {
             Toast.makeText(requireContext(), "Matcha Choco dipilih", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun findBottomNavigationView(view: View): BottomNavigationView? {
+        if (view is BottomNavigationView) return view
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findBottomNavigationView(view.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
     }
 
     private fun showLogoutDialog() {
