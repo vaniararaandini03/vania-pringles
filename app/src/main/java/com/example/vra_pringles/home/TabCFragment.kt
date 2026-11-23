@@ -6,8 +6,10 @@ import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -35,7 +37,6 @@ class TabCFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Setup RecyclerView
         bahanAdapter = BahanBakuAdapter(
             listBahan = emptyList(),
             onEditClick = { bahan -> showBahanFormDialog(bahan) },
@@ -47,12 +48,10 @@ class TabCFragment : Fragment() {
             adapter = bahanAdapter
         }
 
-        // Tombol Tambah Bahan Baku (CREATE)
         binding.btnAddBahan.setOnClickListener {
             showBahanFormDialog(null)
         }
 
-        // Ambil Data Bahan Baku dari Supabase saat halaman dibuka (READ)
         loadBahanBaku()
     }
 
@@ -60,7 +59,24 @@ class TabCFragment : Fragment() {
     private fun loadBahanBaku() {
         lifecycleScope.launch {
             try {
-                val data = SupabaseApiClient.apiService.getBahanBaku()
+                var data = SupabaseApiClient.apiService.getBahanBaku()
+
+                // Jika tabel bahan_baku masih kosong, isi contoh bahan baku dapur kafe
+                if (data.isEmpty()) {
+                    val defaultBahan = listOf(
+                        BahanBakuModel(nama_bahan = "Biji Kopi Arabika", jumlah = 15, satuan = "kg"),
+                        BahanBakuModel(nama_bahan = "Bubuk Dark Chocolate", jumlah = 8, satuan = "kg"),
+                        BahanBakuModel(nama_bahan = "Bubuk Matcha Jepang", jumlah = 5, satuan = "kg"),
+                        BahanBakuModel(nama_bahan = "Susu UHT Full Cream", jumlah = 24, satuan = "liter"),
+                        BahanBakuModel(nama_bahan = "Sirup Caramel", jumlah = 4, satuan = "botol"),
+                        BahanBakuModel(nama_bahan = "Kentang Beku (French Fries)", jumlah = 10, satuan = "pcs")
+                    )
+                    for (item in defaultBahan) {
+                        SupabaseApiClient.apiService.createBahanBaku(item)
+                    }
+                    data = SupabaseApiClient.apiService.getBahanBaku()
+                }
+
                 bahanAdapter.updateData(data)
             } catch (e: Exception) {
                 Toast.makeText(requireContext(), "Gagal memuat bahan baku: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -77,22 +93,36 @@ class TabCFragment : Fragment() {
         }
 
         val etNamaBahan = EditText(requireContext()).apply {
-            hint = "Nama Bahan (misal: Biji Kopi Arabika)"
+            hint = "Nama Bahan Baku (misal: Biji Kopi Arabika)"
             setText(existingBahan?.nama_bahan ?: "")
         }
+
         val etJumlah = EditText(requireContext()).apply {
-            hint = "Jumlah Stok (angka, misal: 500)"
+            hint = "Jumlah Stok (angka, misal: 15)"
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(existingBahan?.jumlah?.toString() ?: "")
         }
-        val etSatuan = EditText(requireContext()).apply {
-            hint = "Satuan (gram / ml / pcs)"
-            setText(existingBahan?.satuan ?: "")
+
+        val satuanOptions = arrayOf("kg", "gram", "liter", "ml", "botol", "pcs", "cup", "porsi")
+        val spinnerSatuan = Spinner(requireContext()).apply {
+            val spinnerAdapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                satuanOptions
+            )
+            adapter = spinnerAdapter
+
+            if (existingBahan != null) {
+                val index = satuanOptions.indexOfFirst {
+                    it.equals(existingBahan.satuan.trim(), ignoreCase = true)
+                }
+                if (index >= 0) setSelection(index)
+            }
         }
 
         layout.addView(etNamaBahan)
         layout.addView(etJumlah)
-        layout.addView(etSatuan)
+        layout.addView(spinnerSatuan)
 
         AlertDialog.Builder(requireContext())
             .setTitle(if (isEdit) "Edit Bahan Baku" else "Tambah Bahan Baku")
@@ -100,10 +130,10 @@ class TabCFragment : Fragment() {
             .setPositiveButton(if (isEdit) "Update" else "Simpan") { _, _ ->
                 val namaBahan = etNamaBahan.text.toString().trim()
                 val jumlah = etJumlah.text.toString().toIntOrNull() ?: 0
-                val satuan = etSatuan.text.toString().trim()
+                val satuan = spinnerSatuan.selectedItem.toString()
 
-                if (namaBahan.isEmpty() || satuan.isEmpty()) {
-                    Toast.makeText(requireContext(), "Nama bahan dan satuan wajib diisi!", Toast.LENGTH_SHORT).show()
+                if (namaBahan.isEmpty()) {
+                    Toast.makeText(requireContext(), "Nama bahan baku wajib diisi!", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 

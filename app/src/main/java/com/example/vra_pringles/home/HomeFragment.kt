@@ -75,19 +75,20 @@ class HomeFragment : Fragment() {
             .load("https://images.unsplash.com/photo-1515823064-d6e0c04616a7?w=500")
             .into(binding.imgGrid4)
 
-        // Tombol & "See all" langsung pindah ke Tab Menu (MenuFragment)
-        val openMenuTabListener = View.OnClickListener {
+        // "See all" langsung pindah ke Tab Menu (MenuFragment)
+        binding.tvSeeAll.setOnClickListener {
             val rootView = requireActivity().window.decorView
             val bottomNav = findBottomNavigationView(rootView)
             if (bottomNav != null && bottomNav.menu.size() > 1) {
-                // Memilih tab ke-2 (index 1 = Menu)
                 bottomNav.selectedItemId = bottomNav.menu.getItem(1).itemId
-            } else {
-                startActivity(Intent(requireContext(), CatalogActivity::class.java))
             }
         }
-        binding.btnPertemuan10.setOnClickListener(openMenuTabListener)
-        binding.tvSeeAll.setOnClickListener(openMenuTabListener)
+
+        // Tombol utama di bawah langsung membuka halaman Stok & Bahan Baku (CatalogActivity -> TabCFragment)
+        binding.btnPertemuan10.text = "Kelola Stok & Bahan Baku"
+        binding.btnPertemuan10.setOnClickListener {
+            startActivity(Intent(requireContext(), CatalogActivity::class.java))
+        }
 
         // Aksi klik pada item Grid Home
         binding.cardMenu1.setOnClickListener {

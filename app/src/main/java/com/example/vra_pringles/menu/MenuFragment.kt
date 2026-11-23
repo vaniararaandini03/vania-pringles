@@ -2,6 +2,7 @@ package com.example.vra_pringles.menu
 
 import android.app.AlertDialog
 import android.app.DatePickerDialog
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
@@ -13,16 +14,20 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.example.vra_pringles.data.api.SupabaseApiClient
+import com.example.vra_pringles.data.model.BahanBakuModel
 import com.example.vra_pringles.data.model.MenuModel
 import com.example.vra_pringles.databinding.FragmentMenuBinding
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.util.Calendar
+import java.util.Locale
 
 class MenuFragment : Fragment() {
 
@@ -45,6 +50,7 @@ class MenuFragment : Fragment() {
         // Setup RecyclerView Grid 2 Kolom
         menuAdapter = MenuSupabaseAdapter(
             listMenu = emptyList(),
+            onItemClick = { menu -> showBuyDialog(menu) },
             onEditClick = { menu -> showMenuFormDialog(menu) },
             onDeleteClick = { menu -> confirmDeleteMenu(menu) }
         )
@@ -66,6 +72,176 @@ class MenuFragment : Fragment() {
 
         // Ambil Data Menu saat halaman dibuka (READ)
         loadMenus()
+    }
+
+    // ================= TRANSAKSI PEMBELIAN (MENGURANGI STOK MENU & BAHAN BAKU) =================
+    private fun showBuyDialog(menu: MenuModel) {
+        if (menu.stok <= 0) {
+            Toast.makeText(requireContext(), "Stok ${menu.nama_menu} habis!", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val formatRupiah = NumberFormat.getNumberInstance(Locale("in", "ID"))
+
+        val layout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(50, 30, 50, 10)
+        }
+
+        val tvInfo = TextView(requireContext()).apply {
+            text = "Harga Satuan: Rp ${formatRupiah.format(menu.harga)}\nStok Tersedia: ${menu.stok}"
+            textSize = 14f
+            setPadding(0, 0, 0, 20)
+        }
+
+        val etQty = EditText(requireContext()).apply {
+            hint = "Jumlah beli (maks: ${menu.stok})"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText("1")
+        }
+
+        val tvTotalBayar = TextView(requireContext()).apply {
+            text = "Total Bayar: Rp ${formatRupiah.format(menu.harga)}"
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, 24, 0, 8)
+        }
+
+        etQty.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val qty = s?.toString()?.toIntOrNull() ?: 0
+                val total = qty * menu.harga
+                tvTotalBayar.text = "Total Bayar: Rp ${formatRupiah.format(total)}"
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        layout.addView(tvInfo)
+        layout.addView(etQty)
+        layout.addView(tvTotalBayar)
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Pesanan: ${menu.nama_menu}")
+            .setView(layout)
+            .setPositiveButton("Bayar & Selesaikan") { _, _ ->
+                val qty = etQty.text.toString().toIntOrNull() ?: 0
+                if (qty <= 0) {
+                    Toast.makeText(requireContext(), "Jumlah beli minimal 1!", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (qty > menu.stok) {
+                    Toast.makeText(requireContext(), "Stok tidak mencukupi (tersisa ${menu.stok})!", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                val menuId = menu.id ?: return@setPositiveButton
+                val sisaStokBaru = menu.stok - qty
+                val totalHarga = menu.harga * qty
+
+                val updatedMenu = MenuModel(
+                    nama_menu = menu.nama_menu,
+                    kategori = menu.kategori,
+                    harga = menu.harga,
+                    stok = sisaStokBaru
+                )
+
+                lifecycleScope.launch {
+                    try {
+                        // 1. Kurangi stok di tabel menus
+                        val res = SupabaseApiClient.apiService.updateMenu("eq.$menuId", updatedMenu)
+                        if (res.isSuccessful) {
+                            // 2. Kurangi juga stok bahan baku terkait di tabel bahan_baku
+                            val bahanTerpakai = kurangiBahanBakuOtomatis(menu, qty)
+
+                            val pesan = if (bahanTerpakai.isNotEmpty()) {
+                                "Pembayaran Rp ${formatRupiah.format(totalHarga)} berhasil!\nStok menu & bahan baku ($bahanTerpakai) berkurang."
+                            } else {
+                                "Pembayaran Rp ${formatRupiah.format(totalHarga)} berhasil! Sisa stok: $sisaStokBaru"
+                            }
+
+                            Toast.makeText(requireContext(), pesan, Toast.LENGTH_LONG).show()
+                            loadMenus()
+                        } else {
+                            Toast.makeText(requireContext(), "Gagal memproses pesanan (${res.code()})", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    // ================= PENGURANGAN BAHAN BAKU BERDASARKAN MENU YANG DIBELI =================
+    private suspend fun kurangiBahanBakuOtomatis(menu: MenuModel, qty: Int): String {
+        return try {
+            val listBahan = SupabaseApiClient.apiService.getBahanBaku()
+            val namaMenuLower = menu.nama_menu.lowercase()
+            val kategoriLower = menu.kategori.lowercase()
+
+            // Tentukan kata kunci bahan baku yang terpakai oleh menu ini
+            val kataKunciBahan = mutableListOf<String>()
+            when {
+                namaMenuLower.contains("matcha") -> {
+                    kataKunciBahan.add("matcha")
+                    kataKunciBahan.add("susu")
+                }
+                namaMenuLower.contains("caramel") -> {
+                    kataKunciBahan.add("kopi")
+                    kataKunciBahan.add("caramel")
+                    kataKunciBahan.add("susu")
+                }
+                namaMenuLower.contains("choco") || namaMenuLower.contains("coklat") -> {
+                    kataKunciBahan.add("chocolate")
+                    kataKunciBahan.add("coklat")
+                    kataKunciBahan.add("susu")
+                }
+                namaMenuLower.contains("kentang") || namaMenuLower.contains("fries") -> {
+                    kataKunciBahan.add("kentang")
+                }
+                namaMenuLower.contains("tea") || namaMenuLower.contains("thea") || namaMenuLower.contains("teh") -> {
+                    kataKunciBahan.add("teh")
+                    kataKunciBahan.add("tea")
+                    kataKunciBahan.add("susu")
+                }
+                kategoriLower == "coffee" || namaMenuLower.contains("coffee") || namaMenuLower.contains("latte") -> {
+                    kataKunciBahan.add("kopi")
+                    kataKunciBahan.add("susu")
+                }
+                else -> {
+                    // Cocokkan langsung jika nama menu sama dengan item di bahan_baku
+                    kataKunciBahan.add(namaMenuLower)
+                }
+            }
+
+            val bahanUpdatedNames = mutableListOf<String>()
+            for (bahan in listBahan) {
+                val namaBahanLower = bahan.nama_bahan.lowercase()
+                val cocok = kataKunciBahan.any { key ->
+                    namaBahanLower.contains(key) || namaMenuLower.contains(namaBahanLower)
+                }
+
+                if (cocok && bahan.id != null && bahan.jumlah > 0) {
+                    val jumlahBaru = maxOf(0, bahan.jumlah - qty)
+                    val resBahan = SupabaseApiClient.apiService.updateBahanBaku(
+                        "eq.${bahan.id}",
+                        BahanBakuModel(
+                            nama_bahan = bahan.nama_bahan,
+                            jumlah = jumlahBaru,
+                            satuan = bahan.satuan
+                        )
+                    )
+                    if (resBahan.isSuccessful) {
+                        bahanUpdatedNames.add(bahan.nama_bahan)
+                    }
+                }
+            }
+            bahanUpdatedNames.joinToString(", ")
+        } catch (e: Exception) {
+            ""
+        }
     }
 
     // ================= SEARCH FILTER =================

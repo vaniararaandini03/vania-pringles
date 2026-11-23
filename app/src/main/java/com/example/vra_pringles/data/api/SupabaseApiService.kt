@@ -17,17 +17,19 @@ interface SupabaseApiService {
     suspend fun createMenu(@Body menu: MenuModel): Response<Unit>
 
     @GET("menus")
-    suspend fun getMenus(): List<MenuModel>
+    suspend fun getMenus(
+        @Query("order") order: String = "id.asc"
+    ): List<MenuModel>
 
     @PATCH("menus")
     suspend fun updateMenu(
-        @Query("id") idFilter: String, // Panggil dengan format: "eq.$id"
+        @Query("id") idFilter: String,
         @Body menu: MenuModel
     ): Response<Unit>
 
     @DELETE("menus")
     suspend fun deleteMenu(
-        @Query("id") idFilter: String  // Panggil dengan format: "eq.$id"
+        @Query("id") idFilter: String
     ): Response<Unit>
 
     // ================= 3. CRUD TABLE: bahan_baku =================
@@ -35,16 +37,18 @@ interface SupabaseApiService {
     suspend fun createBahanBaku(@Body bahan: BahanBakuModel): Response<Unit>
 
     @GET("bahan_baku")
-    suspend fun getBahanBaku(): List<BahanBakuModel>
+    suspend fun getBahanBaku(
+        @Query("order") order: String = "id.asc"
+    ): List<BahanBakuModel>
 
     @PATCH("bahan_baku")
     suspend fun updateBahanBaku(
-        @Query("id") idFilter: String, // Panggil dengan format: "eq.$id"
+        @Query("id") idFilter: String,
         @Body bahan: BahanBakuModel
     ): Response<Unit>
 
     @DELETE("bahan_baku")
     suspend fun deleteBahanBaku(
-        @Query("id") idFilter: String  // Panggil dengan format: "eq.$id"
+        @Query("id") idFilter: String
     ): Response<Unit>
 }
