@@ -90,6 +90,11 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireContext(), CatalogActivity::class.java))
         }
 
+        // Tombol Camera & QR Hub
+        binding.btnPertemuan14.setOnClickListener {
+            startActivity(Intent(requireContext(), ThirteenthActivity::class.java))
+        }
+
         // Aksi klik pada item Grid Home
         binding.cardMenu1.setOnClickListener {
             Toast.makeText(requireContext(), "Signature Coffee dipilih", Toast.LENGTH_SHORT).show()

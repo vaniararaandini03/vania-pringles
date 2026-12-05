@@ -367,5 +367,20 @@
             android:textStyle="bold"
             app:cornerRadius="16dp" />
 
+        <!-- Tombol Camera & QR Hub -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPertemuan14"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="24dp"
+            android:backgroundTint="#5C3A21"
+            android:text="📷 Camera &amp; QR Hub"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="16dp" />
+
     </LinearLayout>
 </ScrollView>
