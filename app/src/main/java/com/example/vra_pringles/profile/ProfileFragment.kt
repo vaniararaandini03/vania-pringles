@@ -12,6 +12,8 @@ import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import com.example.vra_pringles.R
 import com.example.vra_pringles.databinding.FragmentProfileBinding
+import com.example.vra_pringles.menu.OrderHistoryActivity
+import com.example.vra_pringles.menu.PromoGridActivity
 import java.io.File
 
 class ProfileFragment : Fragment() {
@@ -48,6 +50,14 @@ class ProfileFragment : Fragment() {
         }
         binding.btnEditProfile.setOnClickListener(openEditListener)
         binding.frameAvatarEdit.setOnClickListener(openEditListener)
+
+        binding.btnOpenOrderHistory.setOnClickListener {
+            startActivity(Intent(requireContext(), OrderHistoryActivity::class.java))
+        }
+
+        binding.btnOpenPromoGrid.setOnClickListener {
+            startActivity(Intent(requireContext(), PromoGridActivity::class.java))
+        }
     }
 
     override fun onResume() {

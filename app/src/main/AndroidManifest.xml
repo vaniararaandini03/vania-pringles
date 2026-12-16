@@ -31,9 +31,7 @@
         <activity
             android:name=".DetailMenuActivity"
             android:exported="false" />
-        <activity
-            android:name=".ArticleWebActivity"
-            android:exported="false" />
+
         <activity
             android:name=".CalendarActivity"
             android:exported="false"
@@ -86,9 +84,21 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Halaman Riwayat Pesanan (ListView + Dialog + Supabase) -->
+        <activity
+            android:name=".menu.OrderHistoryActivity"
+            android:exported="false" />
+
+        <!-- Halaman Katalog Promo & Paket (GridView + Supabase) -->
+        <activity
+            android:name=".menu.PromoGridActivity"
+            android:exported="false" />
+
+        <!-- Halaman Edit Profil -->
         <activity
             android:name=".profile.EditProfileActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
     </application>
 
