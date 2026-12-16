@@ -34,7 +34,7 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Atur warna ikon titik tiga (overflow icon) menjadi cokelat tua agar kontras dengan background krem
+        // Atur warna ikon titik tiga (overflow icon) menjadi cokelat tua
         binding.homeToolbar.overflowIcon?.setTint(
             ContextCompat.getColor(requireContext(), R.color.choco_dark)
         )
@@ -84,15 +84,14 @@ class HomeFragment : Fragment() {
             }
         }
 
-        // Tombol utama di bawah langsung membuka halaman Stok & Bahan Baku (CatalogActivity -> TabCFragment)
-        binding.btnPertemuan10.text = "Kelola Stok & Bahan Baku"
+        // Kartu Stok & Bahan Baku
         binding.btnPertemuan10.setOnClickListener {
             startActivity(Intent(requireContext(), CatalogActivity::class.java))
         }
 
-        // Tombol Camera & QR Hub
+        // Kartu Camera & QR Hub
         binding.btnPertemuan14.setOnClickListener {
-            startActivity(Intent(requireContext(), ThirteenthActivity::class.java))
+            startActivity(Intent(requireContext(), CameraQrHubActivity::class.java))
         }
 
         // Aksi klik pada item Grid Home

@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="24dp">
+        android:paddingBottom="90dp">
 
         <!-- Top Bar Header -->
         <RelativeLayout
@@ -46,7 +46,6 @@
                     android:text="🌙"
                     android:textSize="14sp" />
 
-                <!-- Menggunakan MaterialSwitch bawaan agar tidak terpengaruh bug ukuran drawable track -->
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchDarkMode"
                     android:layout_width="wrap_content"
@@ -72,14 +71,44 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:layout_width="85dp"
-                    android:layout_height="85dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/vania"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
+                <!-- Frame Foto Profil + Badge Kamera -->
+                <FrameLayout
+                    android:id="@+id/frameAvatarEdit"
+                    android:layout_width="94dp"
+                    android:layout_height="94dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/imgProfileAvatar"
+                        android:layout_width="88dp"
+                        android:layout_height="88dp"
+                        android:layout_gravity="center"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/vania"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_marginEnd="2dp"
+                        android:layout_marginBottom="2dp"
+                        app:cardBackgroundColor="#FFE0B2"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="3dp">
+
+                        <ImageView
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:layout_gravity="center"
+                            android:src="@android:drawable/ic_menu_camera"
+                            app:tint="@color/choco_dark" />
+                    </androidx.cardview.widget.CardView>
+                </FrameLayout>
 
                 <TextView
+                    android:id="@+id/tvProfileName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -89,12 +118,28 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvProfileRole"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Android Developer"
                     android:textColor="#D1B89D"
                     android:textSize="13sp" />
+
+                <!-- Tombol Edit Profil -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEditProfile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="#33FFFFFF"
+                    android:paddingHorizontal="18dp"
+                    android:text="✏️ Edit Profil"
+                    android:textAllCaps="false"
+                    android:textColor="#FFE0B2"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -123,6 +168,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvProfileSocial"
                     style="@style/TextColor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -158,6 +204,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvProfileHobby"
                     style="@style/TextColor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -167,6 +214,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Kekuatan Terbesar Card -->
         <com.google.android.material.card.MaterialCardView
             style="@style/CardBackground"
             android:layout_width="match_parent"
@@ -191,6 +239,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvProfileStrength"
                     style="@style/TextColor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

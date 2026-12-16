@@ -37,50 +37,68 @@
             android:textColorHint="#9E9E9E"
             android:textSize="14sp" />
 
-        <!-- Card Reservasi & Kalender Kunjungan -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Card Reservasi & Kalender Kunjungan (Tinggi Tetap 76dp, Anti-Melar) -->
+        <androidx.cardview.widget.CardView
             android:id="@+id/cardCalendar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="76dp"
             android:layout_marginTop="16dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="?attr/colorPrimary"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="@color/choco_primary"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:strokeWidth="0dp">
+            app:cardElevation="3dp">
 
-            <RelativeLayout
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="16dp">
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@id/btnOpenCalendar"
-                    android:text="📅 Reservasi Meja &amp; Kalender"
-                    android:textColor="@color/white"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvCalendarTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="📅 Reservasi Meja &amp; Kalender"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCalendarSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Atur jadwal kunjungan &amp; booking meja"
+                        android:textColor="#FFE0B2"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/btnOpenCalendar"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:padding="4dp"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="6dp"
                     android:text="Buka ➔"
-                    android:textColor="#D7CCC8"
-                    android:textSize="14sp"
+                    android:textColor="#FFE0B2"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
-            </RelativeLayout>
-        </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
         <!-- Section Header + Tombol Create Menu -->
         <RelativeLayout

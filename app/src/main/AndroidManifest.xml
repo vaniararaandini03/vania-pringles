@@ -25,7 +25,6 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- 1. Tambahkan LoginActivity di sini -->
         <activity
             android:name=".LoginActivity"
             android:exported="false" />
@@ -40,7 +39,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 2. SplashScreenActivity sebagai Launcher Utama -->
         <activity
             android:name=".SplashScreenActivity"
             android:exported="true"
@@ -51,10 +49,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".DeveloperProfileActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".BaseActivity"
             android:exported="false"
@@ -68,7 +63,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 3. Tambahan Activity Katalog RecyclerView & Onboard Screen -->
         <activity
             android:name=".home.CatalogActivity"
             android:exported="false" />
@@ -76,9 +70,25 @@
             android:name=".tutorial.TutorialActivity"
             android:exported="false" />
         <activity
-            android:name=".home.ThirteenthActivity"
+            android:name=".home.CameraQrHubActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Halaman Checkout / Pembayaran -->
+        <activity
+            android:name=".menu.CheckoutActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Halaman Tambah / Edit Menu -->
+        <activity
+            android:name=".menu.MenuFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".profile.EditProfileActivity"
+            android:exported="false" />
 
     </application>
 

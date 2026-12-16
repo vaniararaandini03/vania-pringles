@@ -13,6 +13,7 @@ import com.example.vra_pringles.databinding.ActivityVerificationBinding
 class VerificationActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityVerificationBinding
+    private var isPasswordVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,6 +28,9 @@ class VerificationActivity : AppCompatActivity() {
             insets
         }
 
+        // Toolbar Back
+        binding.toolbarVerification.setNavigationOnClickListener { finish() }
+
         val sharedPref = getSharedPreferences("user_pref", Context.MODE_PRIVATE)
         val name = sharedPref.getString("NAME", "") ?: ""
         val email = sharedPref.getString("EMAIL", "") ?: ""
@@ -36,16 +40,31 @@ class VerificationActivity : AppCompatActivity() {
         val password = sharedPref.getString("PASSWORD", "") ?: ""
         val confirmPassword = sharedPref.getString("CONFIRM_PASSWORD", "") ?: ""
 
-        binding.tvValName.text = name
-        binding.tvValEmail.text = email
-        binding.tvValDob.text = dob
-        binding.tvValGender.text = gender
-        binding.tvValUsername.text = username
-        binding.tvValPassword.text = password
-        binding.tvValConfirmPassword.text = confirmPassword
+        binding.tvValName.text = name.ifEmpty { "-" }
+        binding.tvValEmail.text = email.ifEmpty { "-" }
+        binding.tvValDob.text = dob.ifEmpty { "-" }
+        binding.tvValGender.text = gender.ifEmpty { "-" }
+        binding.tvValUsername.text = username.ifEmpty { "-" }
 
-        // Tombol Kembali: Cukup panggil finish() untuk menutup layar verifikasi
-        // dan otomatis kembali ke RegisterActivity yang masih tersimpan di backstack.
+        // Default password disamarkan dengan titik
+        binding.tvValPassword.text = "•".repeat(password.length.coerceAtLeast(6))
+        binding.tvValConfirmPassword.text = "•".repeat(confirmPassword.length.coerceAtLeast(6))
+
+        // Tombol Tampilkan / Sembunyikan Password
+        binding.tvTogglePassword.setOnClickListener {
+            isPasswordVisible = !isPasswordVisible
+            if (isPasswordVisible) {
+                binding.tvValPassword.text = password
+                binding.tvValConfirmPassword.text = confirmPassword
+                binding.tvTogglePassword.text = "Sembunyikan"
+            } else {
+                binding.tvValPassword.text = "•".repeat(password.length.coerceAtLeast(6))
+                binding.tvValConfirmPassword.text = "•".repeat(confirmPassword.length.coerceAtLeast(6))
+                binding.tvTogglePassword.text = "Tampilkan"
+            }
+        }
+
+        // Tombol Kembali ke RegisterActivity
         binding.btnBack.setOnClickListener {
             finish()
         }
@@ -63,9 +82,8 @@ class VerificationActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            Toast.makeText(this, "Registrasi Berhasil", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Registrasi Berhasil!", Toast.LENGTH_LONG).show()
 
-            // Kembali ke LoginActivity dan bersihkan tumpukan Register & Verification
             val intent = Intent(this@VerificationActivity, LoginActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)

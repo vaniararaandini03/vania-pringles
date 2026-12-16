@@ -1,40 +1,34 @@
 package com.example.vra_pringles.menu
 
 import android.app.AlertDialog
-import android.app.DatePickerDialog
-import android.graphics.Typeface
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import com.example.vra_pringles.CalendarActivity
 import com.example.vra_pringles.data.api.SupabaseApiClient
-import com.example.vra_pringles.data.model.BahanBakuModel
 import com.example.vra_pringles.data.model.MenuModel
 import com.example.vra_pringles.databinding.FragmentMenuBinding
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
-import java.util.Calendar
-import java.util.Locale
 
 class MenuFragment : Fragment() {
 
     private var _binding: FragmentMenuBinding? = null
     private val binding get() = _binding!!
     private lateinit var menuAdapter: MenuSupabaseAdapter
-    private var allMenuList: List<MenuModel> = emptyList()
+    private var allMenuList: MutableList<MenuModel> = mutableListOf()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -50,198 +44,114 @@ class MenuFragment : Fragment() {
         // Setup RecyclerView Grid 2 Kolom
         menuAdapter = MenuSupabaseAdapter(
             listMenu = emptyList(),
-            onItemClick = { menu -> showBuyDialog(menu) },
-            onEditClick = { menu -> showMenuFormDialog(menu) },
+            onItemClick = { menu ->
+                if (menu.stok <= 0) {
+                    Toast.makeText(requireContext(), "Stok ${menu.nama_menu} habis!", Toast.LENGTH_SHORT).show()
+                } else {
+                    val intent = Intent(requireContext(), CheckoutActivity::class.java).apply {
+                        putExtra("MENU_ID", menu.id ?: 0L)
+                        putExtra("MENU_NAME", menu.nama_menu)
+                        putExtra("MENU_CATEGORY", menu.kategori)
+                        putExtra("MENU_PRICE", menu.harga)
+                        putExtra("MENU_STOCK", menu.stok)
+                    }
+                    startActivity(intent)
+                }
+            },
+            onEditClick = { menu ->
+                val intent = Intent(requireContext(), MenuFormActivity::class.java).apply {
+                    putExtra("IS_EDIT", true)
+                    putExtra("MENU_ID", menu.id ?: 0L)
+                    putExtra("MENU_NAME", menu.nama_menu)
+                    putExtra("MENU_CATEGORY", menu.kategori)
+                    putExtra("MENU_PRICE", menu.harga)
+                    putExtra("MENU_STOCK", menu.stok)
+                }
+                startActivity(intent)
+            },
             onDeleteClick = { menu -> confirmDeleteMenu(menu) }
         )
         binding.rvMenuSupabase.layoutManager = GridLayoutManager(requireContext(), 2)
         binding.rvMenuSupabase.adapter = menuAdapter
 
+        // Tampilkan data tersimpan terlebih dahulu agar layar tidak pernah kosong
+        allMenuList = loadMenuCache()
+        menuAdapter.updateData(allMenuList)
+
         // Aktifkan Kolom Pencarian (Search)
         setupSearchFilter(binding.root)
 
-        // Tombol Tambah Menu (CREATE)
+        // Tombol Tambah Menu (CREATE) -> Buka MenuFormActivity
         binding.btnAddMenu.setOnClickListener {
-            showMenuFormDialog(null)
+            val intent = Intent(requireContext(), MenuFormActivity::class.java).apply {
+                putExtra("IS_EDIT", false)
+            }
+            startActivity(intent)
         }
 
-        // Event Listener Tombol/Card Kalender Reservasi
-        val openCalendarListener = View.OnClickListener { showDatePicker() }
+        // Event Listener Tombol/Card Kalender Reservasi -> Buka CalendarActivity
+        val openCalendarListener = View.OnClickListener {
+            startActivity(Intent(requireContext(), CalendarActivity::class.java))
+        }
         binding.btnOpenCalendar.setOnClickListener(openCalendarListener)
         binding.cardCalendar.setOnClickListener(openCalendarListener)
 
-        // Ambil Data Menu saat halaman dibuka (READ)
+        // Sinkronisasi dengan Supabase (READ)
         loadMenus()
     }
 
-    // ================= TRANSAKSI PEMBELIAN (MENGURANGI STOK MENU & BAHAN BAKU) =================
-    private fun showBuyDialog(menu: MenuModel) {
-        if (menu.stok <= 0) {
-            Toast.makeText(requireContext(), "Stok ${menu.nama_menu} habis!", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val formatRupiah = NumberFormat.getNumberInstance(Locale("in", "ID"))
-
-        val layout = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(50, 30, 50, 10)
-        }
-
-        val tvInfo = TextView(requireContext()).apply {
-            text = "Harga Satuan: Rp ${formatRupiah.format(menu.harga)}\nStok Tersedia: ${menu.stok}"
-            textSize = 14f
-            setPadding(0, 0, 0, 20)
-        }
-
-        val etQty = EditText(requireContext()).apply {
-            hint = "Jumlah beli (maks: ${menu.stok})"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText("1")
-        }
-
-        val tvTotalBayar = TextView(requireContext()).apply {
-            text = "Total Bayar: Rp ${formatRupiah.format(menu.harga)}"
-            textSize = 16f
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, 24, 0, 8)
-        }
-
-        etQty.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val qty = s?.toString()?.toIntOrNull() ?: 0
-                val total = qty * menu.harga
-                tvTotalBayar.text = "Total Bayar: Rp ${formatRupiah.format(total)}"
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
-
-        layout.addView(tvInfo)
-        layout.addView(etQty)
-        layout.addView(tvTotalBayar)
-
-        AlertDialog.Builder(requireContext())
-            .setTitle("Pesanan: ${menu.nama_menu}")
-            .setView(layout)
-            .setPositiveButton("Bayar & Selesaikan") { _, _ ->
-                val qty = etQty.text.toString().toIntOrNull() ?: 0
-                if (qty <= 0) {
-                    Toast.makeText(requireContext(), "Jumlah beli minimal 1!", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (qty > menu.stok) {
-                    Toast.makeText(requireContext(), "Stok tidak mencukupi (tersisa ${menu.stok})!", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                val menuId = menu.id ?: return@setPositiveButton
-                val sisaStokBaru = menu.stok - qty
-                val totalHarga = menu.harga * qty
-
-                val updatedMenu = MenuModel(
-                    nama_menu = menu.nama_menu,
-                    kategori = menu.kategori,
-                    harga = menu.harga,
-                    stok = sisaStokBaru
-                )
-
-                lifecycleScope.launch {
-                    try {
-                        // 1. Kurangi stok di tabel menus
-                        val res = SupabaseApiClient.apiService.updateMenu("eq.$menuId", updatedMenu)
-                        if (res.isSuccessful) {
-                            // 2. Kurangi juga stok bahan baku terkait di tabel bahan_baku
-                            val bahanTerpakai = kurangiBahanBakuOtomatis(menu, qty)
-
-                            val pesan = if (bahanTerpakai.isNotEmpty()) {
-                                "Pembayaran Rp ${formatRupiah.format(totalHarga)} berhasil!\nStok menu & bahan baku ($bahanTerpakai) berkurang."
-                            } else {
-                                "Pembayaran Rp ${formatRupiah.format(totalHarga)} berhasil! Sisa stok: $sisaStokBaru"
-                            }
-
-                            Toast.makeText(requireContext(), pesan, Toast.LENGTH_LONG).show()
-                            loadMenus()
-                        } else {
-                            Toast.makeText(requireContext(), "Gagal memproses pesanan (${res.code()})", Toast.LENGTH_SHORT).show()
-                        }
-                    } catch (e: Exception) {
-                        Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+    override fun onResume() {
+        super.onResume()
+        allMenuList = loadMenuCache()
+        menuAdapter.updateData(allMenuList)
+        updateReservationBanner()
+        loadMenus()
     }
 
-    // ================= PENGURANGAN BAHAN BAKU BERDASARKAN MENU YANG DIBELI =================
-    private suspend fun kurangiBahanBakuOtomatis(menu: MenuModel, qty: Int): String {
-        return try {
-            val listBahan = SupabaseApiClient.apiService.getBahanBaku()
-            val namaMenuLower = menu.nama_menu.lowercase()
-            val kategoriLower = menu.kategori.lowercase()
-
-            // Tentukan kata kunci bahan baku yang terpakai oleh menu ini
-            val kataKunciBahan = mutableListOf<String>()
-            when {
-                namaMenuLower.contains("matcha") -> {
-                    kataKunciBahan.add("matcha")
-                    kataKunciBahan.add("susu")
-                }
-                namaMenuLower.contains("caramel") -> {
-                    kataKunciBahan.add("kopi")
-                    kataKunciBahan.add("caramel")
-                    kataKunciBahan.add("susu")
-                }
-                namaMenuLower.contains("choco") || namaMenuLower.contains("coklat") -> {
-                    kataKunciBahan.add("chocolate")
-                    kataKunciBahan.add("coklat")
-                    kataKunciBahan.add("susu")
-                }
-                namaMenuLower.contains("kentang") || namaMenuLower.contains("fries") -> {
-                    kataKunciBahan.add("kentang")
-                }
-                namaMenuLower.contains("tea") || namaMenuLower.contains("thea") || namaMenuLower.contains("teh") -> {
-                    kataKunciBahan.add("teh")
-                    kataKunciBahan.add("tea")
-                    kataKunciBahan.add("susu")
-                }
-                kategoriLower == "coffee" || namaMenuLower.contains("coffee") || namaMenuLower.contains("latte") -> {
-                    kataKunciBahan.add("kopi")
-                    kataKunciBahan.add("susu")
-                }
-                else -> {
-                    // Cocokkan langsung jika nama menu sama dengan item di bahan_baku
-                    kataKunciBahan.add(namaMenuLower)
-                }
-            }
-
-            val bahanUpdatedNames = mutableListOf<String>()
-            for (bahan in listBahan) {
-                val namaBahanLower = bahan.nama_bahan.lowercase()
-                val cocok = kataKunciBahan.any { key ->
-                    namaBahanLower.contains(key) || namaMenuLower.contains(namaBahanLower)
-                }
-
-                if (cocok && bahan.id != null && bahan.jumlah > 0) {
-                    val jumlahBaru = maxOf(0, bahan.jumlah - qty)
-                    val resBahan = SupabaseApiClient.apiService.updateBahanBaku(
-                        "eq.${bahan.id}",
-                        BahanBakuModel(
-                            nama_bahan = bahan.nama_bahan,
-                            jumlah = jumlahBaru,
-                            satuan = bahan.satuan
-                        )
-                    )
-                    if (resBahan.isSuccessful) {
-                        bahanUpdatedNames.add(bahan.nama_bahan)
-                    }
-                }
-            }
-            bahanUpdatedNames.joinToString(", ")
-        } catch (e: Exception) {
-            ""
+    private fun updateReservationBanner() {
+        if (!isAdded) return
+        val resPref = requireContext().getSharedPreferences("kafe_jambang_reservation", Context.MODE_PRIVATE)
+        if (resPref.getBoolean("HAS_ACTIVE_BOOKING", false)) {
+            val tgl = resPref.getString("BOOKING_DATE", "")
+            val jam = resPref.getString("BOOKING_TIME", "")
+            val area = resPref.getString("BOOKING_AREA", "")
+            val org = resPref.getInt("BOOKING_GUEST", 2)
+            binding.btnOpenCalendar.text = "Terjadwal: $tgl • $jam ($area, $org Org)"
         }
+    }
+
+    // ================= PENYIMPANAN LOKAL PERMANEN (CACHE) =================
+    private fun saveMenuCache(list: List<MenuModel>) {
+        if (!isAdded) return
+        val sharedPref = requireContext().getSharedPreferences("kafe_jambang_menu_cache", Context.MODE_PRIVATE)
+        val json = Gson().toJson(list)
+        sharedPref.edit().putString("cached_menus", json).apply()
+    }
+
+    private fun loadMenuCache(): MutableList<MenuModel> {
+        val sharedPref = requireContext().getSharedPreferences("kafe_jambang_menu_cache", Context.MODE_PRIVATE)
+        val json = sharedPref.getString("cached_menus", null)
+        return if (!json.isNullOrEmpty()) {
+            try {
+                val type = object : TypeToken<MutableList<MenuModel>>() {}.type
+                Gson().fromJson(json, type) ?: getDefaultMenus()
+            } catch (_: Exception) {
+                getDefaultMenus()
+            }
+        } else {
+            val defaults = getDefaultMenus()
+            saveMenuCache(defaults)
+            defaults
+        }
+    }
+
+    private fun getDefaultMenus(): MutableList<MenuModel> {
+        return mutableListOf(
+            MenuModel(id = 1L, nama_menu = "Iced Coffee Choco Hazelnut", kategori = "Coffee", harga = 24000, stok = 25),
+            MenuModel(id = 2L, nama_menu = "Signature Dark Chocolate", kategori = "Non-Coffee", harga = 25000, stok = 20),
+            MenuModel(id = 3L, nama_menu = "Caramel Latte Jambang", kategori = "Coffee", harga = 27000, stok = 18),
+            MenuModel(id = 4L, nama_menu = "Matcha Choco Fusion", kategori = "Non-Coffee", harga = 26000, stok = 15)
+        )
     }
 
     // ================= SEARCH FILTER =================
@@ -301,122 +211,13 @@ class MenuFragment : Fragment() {
         lifecycleScope.launch {
             try {
                 val data = SupabaseApiClient.apiService.getMenus()
-                allMenuList = data
-                menuAdapter.updateData(data)
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Gagal memuat menu: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    // ================= CREATE & UPDATE DIALOG =================
-    private fun showMenuFormDialog(existingMenu: MenuModel?) {
-        val isEdit = existingMenu != null
-        val layout = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(50, 30, 50, 10)
-        }
-
-        val etNama = EditText(requireContext()).apply {
-            hint = "Nama Menu (misal: Nasi Goreng Jambang)"
-            setText(existingMenu?.nama_menu ?: "")
-        }
-
-        val kategoriOptions = arrayOf("Coffee", "Non-Coffee", "Makanan", "Pastry")
-        val spinnerKategori = Spinner(requireContext()).apply {
-            val spinnerAdapter = ArrayAdapter(
-                requireContext(),
-                android.R.layout.simple_spinner_dropdown_item,
-                kategoriOptions
-            )
-            adapter = spinnerAdapter
-
-            if (existingMenu != null) {
-                val index = kategoriOptions.indexOfFirst {
-                    it.equals(existingMenu.kategori, ignoreCase = true)
+                if (data.isNotEmpty()) {
+                    allMenuList = data.toMutableList()
+                    saveMenuCache(allMenuList)
+                    menuAdapter.updateData(allMenuList)
                 }
-                if (index >= 0) setSelection(index)
-            }
-        }
-
-        val etHarga = EditText(requireContext()).apply {
-            hint = "Harga (angka, misal: 25000)"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(existingMenu?.harga?.toString() ?: "")
-        }
-
-        val etStok = EditText(requireContext()).apply {
-            hint = "Stok (angka, misal: 30)"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(existingMenu?.stok?.toString() ?: "")
-        }
-
-        layout.addView(etNama)
-        layout.addView(spinnerKategori)
-        layout.addView(etHarga)
-        layout.addView(etStok)
-
-        AlertDialog.Builder(requireContext())
-            .setTitle(if (isEdit) "Edit Menu" else "Tambah Menu Baru")
-            .setView(layout)
-            .setPositiveButton(if (isEdit) "Update" else "Simpan") { _, _ ->
-                val nama = etNama.text.toString().trim()
-                val kategori = spinnerKategori.selectedItem.toString()
-                val harga = etHarga.text.toString().toIntOrNull() ?: 0
-                val stok = etStok.text.toString().toIntOrNull() ?: 0
-
-                if (nama.isEmpty()) {
-                    Toast.makeText(requireContext(), "Nama menu wajib diisi!", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                val menuData = MenuModel(
-                    nama_menu = nama,
-                    kategori = kategori,
-                    harga = harga,
-                    stok = stok
-                )
-
-                if (isEdit && existingMenu?.id != null) {
-                    updateMenu(existingMenu.id, menuData)
-                } else {
-                    createMenu(menuData)
-                }
-            }
-            .setNegativeButton("Batal", null)
-            .show()
-    }
-
-    // ================= CREATE =================
-    private fun createMenu(menu: MenuModel) {
-        lifecycleScope.launch {
-            try {
-                val res = SupabaseApiClient.apiService.createMenu(menu)
-                if (res.isSuccessful) {
-                    Toast.makeText(requireContext(), "Menu berhasil ditambahkan!", Toast.LENGTH_SHORT).show()
-                    loadMenus()
-                } else {
-                    Toast.makeText(requireContext(), "Gagal tambah (${res.code()})", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    // ================= UPDATE =================
-    private fun updateMenu(id: Long, menu: MenuModel) {
-        lifecycleScope.launch {
-            try {
-                val res = SupabaseApiClient.apiService.updateMenu("eq.$id", menu)
-                if (res.isSuccessful) {
-                    Toast.makeText(requireContext(), "Menu berhasil diperbarui!", Toast.LENGTH_SHORT).show()
-                    loadMenus()
-                } else {
-                    Toast.makeText(requireContext(), "Gagal update (${res.code()})", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                // Tetap gunakan cache lokal jika offline / Supabase paused
             }
         }
     }
@@ -427,6 +228,10 @@ class MenuFragment : Fragment() {
             .setTitle("Hapus Menu")
             .setMessage("Yakin ingin menghapus ${menu.nama_menu}?")
             .setPositiveButton("Hapus") { _, _ ->
+                allMenuList.removeAll { it.id == menu.id || it.nama_menu == menu.nama_menu }
+                saveMenuCache(allMenuList)
+                menuAdapter.updateData(allMenuList)
+
                 val id = menu.id ?: return@setPositiveButton
                 lifecycleScope.launch {
                     try {
@@ -435,28 +240,15 @@ class MenuFragment : Fragment() {
                             Toast.makeText(requireContext(), "Menu dihapus!", Toast.LENGTH_SHORT).show()
                             loadMenus()
                         } else {
-                            Toast.makeText(requireContext(), "Gagal hapus (${res.code()})", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), "Menu dihapus dari perangkat!", Toast.LENGTH_SHORT).show()
                         }
-                    } catch (e: Exception) {
-                        Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(requireContext(), "Menu dihapus dari perangkat!", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
             .setNegativeButton("Batal", null)
             .show()
-    }
-
-    private fun showDatePicker() {
-        val calendar = Calendar.getInstance()
-        DatePickerDialog(
-            requireContext(),
-            { _, y, m, d ->
-                Toast.makeText(requireContext(), "Tanggal Reservasi: $d/${m + 1}/$y", Toast.LENGTH_SHORT).show()
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        ).show()
     }
 
     override fun onDestroyView() {
